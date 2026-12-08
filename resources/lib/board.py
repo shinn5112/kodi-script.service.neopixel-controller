@@ -5,7 +5,7 @@ MODEL_PATH = '/proc/device-tree/model'
 CONFIG_PATHS = ('/flash/config.txt', '/boot/firmware/config.txt', '/boot/config.txt')
 BUFSIZ_PATH = '/sys/module/spidev/parameters/bufsiz'
 BOARDS = ('auto', 'pi5', 'pi4', 'other')
-BYTES_PER_LED = 24  # SPI bytes Pi5Neo sends per RGB LED
+BYTES_PER_LED = 24  # SPI bytes the driver sends per RGB LED
 DEFAULT_BUFSIZ = 4096
 
 

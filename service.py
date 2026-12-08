@@ -5,13 +5,14 @@ import xbmc
 import xbmcaddon
 import xbmcgui
 
-from resources.lib import effects
+from resources.lib import activities, effects
 from resources.lib.strip import Strip, StripError
 
 ADDON = xbmcaddon.Addon()
 ADDON_ID = ADDON.getAddonInfo('id')
 FPS = 20
 RETRY_SECONDS = 30
+STARTUP_TIMEOUT = 300  # seconds before startup ends even if the home window never shows
 
 
 class Controller(xbmc.Monitor):
@@ -19,11 +20,34 @@ class Controller(xbmc.Monitor):
         super().__init__()
         self.dirty = True
         self.overrides = {}
+        self.forced = None
+        self.startup_active = True
+        self.startup_began = time.monotonic()
+        self.auto = None
+        self.activity = 'startup'
+        self.player = xbmc.Player()
 
     def onSettingsChanged(self):
         # Explicit changes in the settings win over earlier runtime commands
         self.overrides = {}
+        self.forced = None
         self.dirty = True
+
+    def update_activity(self):
+        """Track the activity Kodi is in. Runtime commands last until it changes."""
+        if self.startup_active and (
+                xbmc.getCondVisibility('Window.IsActive(home)') or time.monotonic() - self.startup_began > STARTUP_TIMEOUT):
+            self.startup_active = False
+        auto = activities.current(self.startup_active, self.player.isPlaying())
+        if auto != self.auto:
+            self.auto = auto
+            self.overrides = {}
+            self.forced = None
+            self.dirty = True
+        activity = self.forced or auto
+        if activity != self.activity:
+            self.activity = activity
+            self.dirty = True
 
     def onNotification(self, sender, method, data):
         if sender != ADDON_ID or method != 'Other.set':
@@ -34,9 +58,15 @@ class Controller(xbmc.Monitor):
             return
         if isinstance(payload, list) and payload:
             payload = payload[0]
-        if isinstance(payload, dict):
-            self.overrides.update({k: v for k, v in payload.items() if k in ('mode', 'color', 'brightness', 'speed')})
-            self.dirty = True
+        if not isinstance(payload, dict):
+            return
+        activity = payload.get('activity')
+        if activity in activities.ACTIVITIES:
+            self.forced = activity
+            self.startup_active = activity == 'startup'
+            self.startup_began = time.monotonic()
+        self.overrides.update({k: v for k, v in payload.items() if k in activities.FIELDS})
+        self.dirty = True
 
     def read(self):
         """Current configuration: settings with runtime overrides applied."""
@@ -46,11 +76,21 @@ class Controller(xbmc.Monitor):
             'device': addon.getSetting('spi_device') or '/dev/spidev0.0',
             'speed_khz': addon.getSettingInt('spi_speed_khz'),
             'pixel_type': addon.getSetting('pixel_type') or 'GRB',
-            'mode': addon.getSetting('mode') or 'off',
-            'color': addon.getSetting('color'),
-            'brightness': addon.getSettingInt('brightness'),
-            'speed': addon.getSettingInt('effect_speed'),
         }
+        values = {
+            'default.mode': addon.getSetting('mode') or 'off',
+            'default.color': addon.getSetting('color'),
+            'default.brightness': addon.getSettingInt('brightness'),
+            'default.speed': addon.getSettingInt('effect_speed'),
+        }
+        for activity in activities.ACTIVITIES[1:]:
+            values['%s.mode' % activity] = addon.getSetting(activity + '_mode') or 'off'
+            values['%s.color' % activity] = addon.getSetting(activity + '_color')
+            values['%s.brightness' % activity] = addon.getSettingInt(activity + '_brightness')
+            values['%s.speed' % activity] = addon.getSettingInt(activity + '_speed')
+            for field in activities.FIELDS:
+                values['%s.inherit_%s' % (activity, field)] = addon.getSettingBool('%s_inherit_%s' % (activity, field))
+        config.update(activities.resolve(self.activity, values))
         config.update(self.overrides)
         if config['mode'] not in effects.MODES:
             config['mode'] = 'off'
@@ -74,6 +114,7 @@ def run():
     start = time.monotonic()
 
     while not controller.abortRequested():
+        controller.update_activity()
         if controller.dirty:
             controller.dirty = False
             config = controller.read()

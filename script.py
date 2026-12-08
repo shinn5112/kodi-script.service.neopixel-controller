@@ -1,6 +1,7 @@
 """Control the strip from skins/add-ons.
 
 RunScript(script.service.neopixel-controller,mode=solid,color=ff8800,brightness=40)
+Also activity=default|startup|idle switches to that activity until Kodi's activity next changes.
 Keys: mode (off|solid|rainbow|breathing|chase), color (hex), brightness (0-100), speed (1-10).
 """
 import json
@@ -10,7 +11,7 @@ import xbmc
 import xbmcaddon
 
 ADDON_ID = 'script.service.neopixel-controller'
-KEYS = ('mode', 'color', 'brightness', 'speed')
+KEYS = ('activity', 'mode', 'color', 'brightness', 'speed')
 
 
 def parse(arguments):

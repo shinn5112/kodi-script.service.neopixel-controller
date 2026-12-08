@@ -1,9 +1,9 @@
-# NeoPixel Control (service.neopixel.shinn512)
+# NeoPixel Controller (script.service.neopixel-controller)
 
 Kodi service that drives a strip of WS2812/SK6812 NeoPixels on a **Raspberry Pi 5** over SPI, using `script.module.pi5neo` (rpi-ws281x does not support the Pi 5).
 
 - Settings: number of LEDs, SPI device/speed, colour order, mode (off, solid, rainbow, breathing, chase), colour, brightness, effect speed.
-- From skins/add-ons: `RunScript(service.neopixel.shinn512,mode=solid,color=ff8800,brightness=40)`. Keys: mode, color, brightness, speed. Runtime commands last until the settings change.
+- From skins/add-ons: `RunScript(script.service.neopixel-controller,mode=solid,color=ff8800,brightness=40)`. Keys: mode, color, brightness, speed. Runtime commands last until the settings change.
 
 ## Requirements
 

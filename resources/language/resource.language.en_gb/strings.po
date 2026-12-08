@@ -1,7 +1,7 @@
-# Kodi language file for service.neopixel.shinn512
+# Kodi language file for script.service.neopixel-controller
 msgid ""
 msgstr ""
-"Project-Id-Version: service.neopixel.shinn512\n"
+"Project-Id-Version: script.service.neopixel-controller\n"
 "Language: en_GB\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"

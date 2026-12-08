@@ -55,6 +55,26 @@ msgctxt "#30013"
 msgid "Colour order"
 msgstr ""
 
+msgctxt "#30014"
+msgid "Raspberry Pi model"
+msgstr ""
+
+msgctxt "#30015"
+msgid "Auto-detect"
+msgstr ""
+
+msgctxt "#30016"
+msgid "Raspberry Pi 5"
+msgstr ""
+
+msgctxt "#30017"
+msgid "Raspberry Pi 4"
+msgstr ""
+
+msgctxt "#30018"
+msgid "Other"
+msgstr ""
+
 msgctxt "#30020"
 msgid "Mode"
 msgstr ""

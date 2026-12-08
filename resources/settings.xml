@@ -33,6 +33,19 @@
 					</constraints>
 					<control type="list" format="string"><heading>30013</heading></control>
 				</setting>
+				<setting id="board" type="string" label="30014">
+					<level>1</level>
+					<default>auto</default>
+					<constraints>
+						<options>
+							<option label="30015">auto</option>
+							<option label="30016">pi5</option>
+							<option label="30017">pi4</option>
+							<option label="30018">other</option>
+						</options>
+					</constraints>
+					<control type="list" format="string"><heading>30014</heading></control>
+				</setting>
 			</group>
 		</category>
 		<category id="appearance" label="30001">

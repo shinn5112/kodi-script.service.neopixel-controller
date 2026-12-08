@@ -6,7 +6,7 @@ import xbmc
 import xbmcaddon
 import xbmcgui
 
-from resources.lib import activities, effects
+from resources.lib import activities, board, effects
 from resources.lib.strip import Strip, StripError
 
 ADDON = xbmcaddon.Addon()
@@ -160,6 +160,7 @@ class Controller(xbmc.Monitor):
             'device': addon.getSetting('spi_device') or '/dev/spidev0.0',
             'speed_khz': addon.getSettingInt('spi_speed_khz'),
             'pixel_type': addon.getSetting('pixel_type') or 'GRB',
+            'board': addon.getSetting('board') or 'auto',
         }
         values = {
             'default.mode': addon.getSetting('mode') or 'off',
@@ -185,7 +186,7 @@ class Controller(xbmc.Monitor):
 
 
 def hardware_key(config):
-    return (config['count'], config['device'], config['speed_khz'], config['pixel_type'])
+    return (config['count'], config['device'], config['speed_khz'], config['pixel_type'], config['board'])
 
 
 def run():
@@ -212,6 +213,10 @@ def run():
 
         if strip is None and config is not None and time.monotonic() >= retry_at:
             try:
+                detected, notes = board.check(config['board'], config['count'])
+                xbmc.log('[%s] Board: %s' % (ADDON_ID, detected), xbmc.LOGINFO)
+                for note in notes:
+                    xbmc.log('[%s] %s' % (ADDON_ID, note), xbmc.LOGWARNING)
                 strip = Strip(config['device'], config['count'], config['speed_khz'], config['pixel_type'])
                 opened_with = hardware_key(config)
             except StripError as error:

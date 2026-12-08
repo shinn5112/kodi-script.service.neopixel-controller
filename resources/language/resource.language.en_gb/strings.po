@@ -23,6 +23,10 @@ msgctxt "#30003"
 msgid "Idle activity"
 msgstr ""
 
+msgctxt "#30004"
+msgid "Playing video activity"
+msgstr ""
+
 msgctxt "#30010"
 msgid "Number of LEDs"
 msgstr ""

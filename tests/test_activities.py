@@ -28,7 +28,7 @@ class ActivityTests(unittest.TestCase):
 
     def test_current(self):
         self.assertEqual(activities.current(True, True), 'startup')
-        self.assertEqual(activities.current(False, True), 'default')
+        self.assertEqual(activities.current(False, True), 'playing')
         self.assertEqual(activities.current(False, False), 'idle')
 
 

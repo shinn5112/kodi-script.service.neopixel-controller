@@ -38,7 +38,7 @@ class Controller(xbmc.Monitor):
         if self.startup_active and (
                 xbmc.getCondVisibility('Window.IsActive(home)') or time.monotonic() - self.startup_began > STARTUP_TIMEOUT):
             self.startup_active = False
-        auto = activities.current(self.startup_active, self.player.isPlaying())
+        auto = activities.current(self.startup_active, self.player.isPlayingVideo())
         if auto != self.auto:
             self.auto = auto
             self.overrides = {}

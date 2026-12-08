@@ -4,7 +4,7 @@ Kodi service that drives a strip of WS2812/SK6812 NeoPixels on a **Raspberry Pi 
 
 - Settings: number of LEDs, SPI device/speed, colour order, mode (off, solid, rainbow, breathing, chase), colour, brightness, effect speed.
 - From skins/add-ons: `RunScript(script.service.neopixel-controller,mode=solid,color=ff8800,brightness=40)`. Keys: activity, mode, color, brightness, speed. Runtime commands last until the settings change or the activity changes.
-- **Activities:** `default` is the base configuration. `startup` runs from service start until Kodi's home window shows (also callable with `activity=startup`), and `idle` runs when nothing is playing. Startup and idle each inherit any field you leave on "Use default ...". Playback currently uses `default`.
+- **Activities:** `default` is the base configuration. `startup` runs from service start until Kodi's home window shows (also callable with `activity=startup`), `playing` runs while a video plays, and `idle` runs otherwise (music counts as idle). Startup, idle and playing each inherit any field you leave on "Use default ...". `default` is the base and is only entered with `activity=default`.
 
 ## Requirements
 

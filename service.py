@@ -1,4 +1,5 @@
 import json
+import threading
 import time
 
 import xbmc
@@ -12,12 +13,36 @@ ADDON = xbmcaddon.Addon()
 ADDON_ID = ADDON.getAddonInfo('id')
 FPS = 20
 RETRY_SECONDS = 30
+SAFETY_SECONDS = 5  # re-check the activity this often in case an event was missed
 STARTUP_TIMEOUT = 300  # seconds before startup ends even if the home window never shows
+
+
+class PlayerEvents(xbmc.Player):
+    """Forwards playback events so the activity is not polled."""
+
+    def __init__(self, controller):
+        super().__init__()
+        self.controller = controller
+
+    def onAVStarted(self):
+        self.controller.refresh()
+
+    def onPlayBackStopped(self):
+        self.controller.refresh()
+
+    def onPlayBackEnded(self):
+        self.controller.refresh()
+
+    def onPlayBackError(self):
+        self.controller.refresh()
 
 
 class Controller(xbmc.Monitor):
     def __init__(self):
         super().__init__()
+        self.lock = threading.RLock()
+        self.wake = threading.Event()
+        self.checked_at = 0
         self.dirty = True
         self.overrides = {}
         self.forced = None
@@ -25,29 +50,47 @@ class Controller(xbmc.Monitor):
         self.startup_began = time.monotonic()
         self.auto = None
         self.activity = 'startup'
-        self.player = xbmc.Player()
+        self.player = PlayerEvents(self)
 
     def onSettingsChanged(self):
         # Explicit changes in the settings win over earlier runtime commands
-        self.overrides = {}
-        self.forced = None
-        self.dirty = True
-
-    def update_activity(self):
-        """Track the activity Kodi is in. Runtime commands last until it changes."""
-        if self.startup_active and (
-                xbmc.getCondVisibility('Window.IsActive(home)') or time.monotonic() - self.startup_began > STARTUP_TIMEOUT):
-            self.startup_active = False
-        auto = activities.current(self.startup_active, self.player.isPlayingVideo())
-        if auto != self.auto:
-            self.auto = auto
+        with self.lock:
             self.overrides = {}
             self.forced = None
             self.dirty = True
-        activity = self.forced or auto
-        if activity != self.activity:
-            self.activity = activity
-            self.dirty = True
+        self.wake.set()
+
+    def onAbortRequested(self):
+        self.wake.set()
+
+    def wait(self, timeout):
+        """Sleep until an event arrives or the timeout passes."""
+        if self.wake.wait(timeout):
+            self.wake.clear()
+
+    def refresh(self):
+        """Track the activity Kodi is in. Runtime commands last until it changes."""
+        with self.lock:
+            self.checked_at = time.monotonic()
+            # Kodi sends no event when the home window is ready, so only startup is polled
+            if self.startup_active and (
+                    xbmc.getCondVisibility('Window.IsActive(home)') or time.monotonic() - self.startup_began > STARTUP_TIMEOUT):
+                self.startup_active = False
+            auto = activities.current(self.startup_active, self.player.isPlayingVideo())
+            if auto != self.auto:
+                self.auto = auto
+                self.overrides = {}
+                self.forced = None
+                self.dirty = True
+            activity = self.forced or auto
+            if activity != self.activity:
+                self.activity = activity
+                self.dirty = True
+        if self.dirty:
+            self.wake.set()
+
+    def needs_check(self):
+        return self.startup_active or time.monotonic() - self.checked_at > SAFETY_SECONDS
 
     def onNotification(self, sender, method, data):
         if sender != ADDON_ID or method != 'Other.set':
@@ -61,12 +104,15 @@ class Controller(xbmc.Monitor):
         if not isinstance(payload, dict):
             return
         activity = payload.get('activity')
-        if activity in activities.ACTIVITIES:
-            self.forced = activity
-            self.startup_active = activity == 'startup'
-            self.startup_began = time.monotonic()
-        self.overrides.update({k: v for k, v in payload.items() if k in activities.FIELDS})
-        self.dirty = True
+        with self.lock:
+            if activity in activities.ACTIVITIES:
+                self.forced = activity
+                self.startup_active = activity == 'startup'
+                self.startup_began = time.monotonic()
+            self.overrides.update({k: v for k, v in payload.items() if k in activities.FIELDS})
+            self.activity = self.forced or self.auto or self.activity
+            self.dirty = True
+        self.wake.set()
 
     def read(self):
         """Current configuration: settings with runtime overrides applied."""
@@ -114,10 +160,12 @@ def run():
     start = time.monotonic()
 
     while not controller.abortRequested():
-        controller.update_activity()
+        if controller.needs_check():
+            controller.refresh()
         if controller.dirty:
-            controller.dirty = False
-            config = controller.read()
+            with controller.lock:
+                controller.dirty = False
+                config = controller.read()
             static_sent = False
             if strip is not None and hardware_key(config) != opened_with:
                 strip.close()
@@ -134,19 +182,19 @@ def run():
                 retry_at = time.monotonic() + RETRY_SECONDS
 
         if strip is None:
-            controller.waitForAbort(1)
+            controller.wait(1)
             continue
 
         if config['mode'] in effects.ANIMATED:
             frame = effects.render(config['mode'], config['count'], config['color'], time.monotonic() - start, config['speed'])
             strip.show(frame, config['brightness'])
-            controller.waitForAbort(1 / FPS)
+            controller.wait(1 / FPS)
         else:
             if not static_sent:
                 frame = effects.render(config['mode'], config['count'], config['color'], 0, config['speed'])
                 strip.show(frame, config['brightness'])
                 static_sent = True
-            controller.waitForAbort(0.5)
+            controller.wait(1 if controller.startup_active else SAFETY_SECONDS)
 
     if strip is not None:
         strip.close()

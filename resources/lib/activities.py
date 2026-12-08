@@ -3,7 +3,7 @@
 An activity maps to a light configuration. 'default' is the base; the other
 activities override only the fields they set.
 """
-ACTIVITIES = ('default', 'startup', 'idle', 'playing')
+ACTIVITIES = ('default', 'startup', 'idle', 'playing', 'paused', 'screensaver', 'sleep')
 FIELDS = ('mode', 'color', 'brightness', 'speed')
 
 
@@ -22,8 +22,14 @@ def resolve(activity, values):
     return config
 
 
-def current(startup_active, playing_video):
-    """The activity Kodi is in. 'default' is only the base and never entered automatically."""
+def current(startup_active, playing_video, paused=False, screensaver=False, sleeping=False):
+    """The activity Kodi is in, by priority. 'default' is only the base and never entered automatically."""
+    if sleeping:
+        return 'sleep'
     if startup_active:
         return 'startup'
-    return 'playing' if playing_video else 'idle'
+    if screensaver:
+        return 'screensaver'
+    if playing_video:
+        return 'paused' if paused else 'playing'
+    return 'idle'

@@ -25,15 +25,27 @@ class PlayerEvents(xbmc.Player):
         self.controller = controller
 
     def onAVStarted(self):
+        self.controller.paused = False
+        self.controller.refresh()
+
+    def onPlayBackPaused(self):
+        self.controller.paused = True
+        self.controller.refresh()
+
+    def onPlayBackResumed(self):
+        self.controller.paused = False
         self.controller.refresh()
 
     def onPlayBackStopped(self):
+        self.controller.paused = False
         self.controller.refresh()
 
     def onPlayBackEnded(self):
+        self.controller.paused = False
         self.controller.refresh()
 
     def onPlayBackError(self):
+        self.controller.paused = False
         self.controller.refresh()
 
 
@@ -46,6 +58,10 @@ class Controller(xbmc.Monitor):
         self.dirty = True
         self.overrides = {}
         self.forced = None
+        self.paused = False
+        self.screensaver = False
+        self.display_off = False
+        self.sleeping = False
         self.startup_active = True
         self.startup_began = time.monotonic()
         self.auto = None
@@ -59,6 +75,22 @@ class Controller(xbmc.Monitor):
             self.forced = None
             self.dirty = True
         self.wake.set()
+
+    def onScreensaverActivated(self):
+        self.screensaver = True
+        self.refresh()
+
+    def onScreensaverDeactivated(self):
+        self.screensaver = False
+        self.refresh()
+
+    def onDPMSActivated(self):
+        self.display_off = True
+        self.refresh()
+
+    def onDPMSDeactivated(self):
+        self.display_off = False
+        self.refresh()
 
     def onAbortRequested(self):
         self.wake.set()
@@ -76,7 +108,9 @@ class Controller(xbmc.Monitor):
             if self.startup_active and (
                     xbmc.getCondVisibility('Window.IsActive(home)') or time.monotonic() - self.startup_began > STARTUP_TIMEOUT):
                 self.startup_active = False
-            auto = activities.current(self.startup_active, self.player.isPlayingVideo())
+            auto = activities.current(
+                self.startup_active, self.player.isPlayingVideo(), self.paused,
+                self.screensaver or self.display_off, self.sleeping)
             if auto != self.auto:
                 self.auto = auto
                 self.overrides = {}
@@ -93,6 +127,10 @@ class Controller(xbmc.Monitor):
         return self.startup_active or time.monotonic() - self.checked_at > SAFETY_SECONDS
 
     def onNotification(self, sender, method, data):
+        if sender == 'xbmc' and method in ('System.OnSleep', 'System.OnWake'):
+            self.sleeping = method == 'System.OnSleep'
+            self.refresh()
+            return
         if sender != ADDON_ID or method != 'Other.set':
             return
         try:

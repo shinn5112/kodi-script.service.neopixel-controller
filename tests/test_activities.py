@@ -31,6 +31,13 @@ class ActivityTests(unittest.TestCase):
         self.assertEqual(activities.current(False, True), 'playing')
         self.assertEqual(activities.current(False, False), 'idle')
 
+    def test_priority(self):
+        self.assertEqual(activities.current(False, True, paused=True), 'paused')
+        self.assertEqual(activities.current(False, False, paused=True), 'idle')
+        self.assertEqual(activities.current(False, False, screensaver=True), 'screensaver')
+        self.assertEqual(activities.current(True, True, screensaver=True), 'startup')
+        self.assertEqual(activities.current(True, True, screensaver=True, sleeping=True), 'sleep')
+
 
 if __name__ == '__main__':
     unittest.main()

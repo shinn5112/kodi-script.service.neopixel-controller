@@ -27,6 +27,18 @@ msgctxt "#30004"
 msgid "Playing video activity"
 msgstr ""
 
+msgctxt "#30005"
+msgid "Paused video activity"
+msgstr ""
+
+msgctxt "#30006"
+msgid "Screensaver activity"
+msgstr ""
+
+msgctxt "#30007"
+msgid "Sleep activity"
+msgstr ""
+
 msgctxt "#30010"
 msgid "Number of LEDs"
 msgstr ""

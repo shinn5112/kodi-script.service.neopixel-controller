@@ -18,7 +18,12 @@ class Strip:
         except ImportError as error:
             raise StripError('Pi5Neo or spidev is not importable: %s' % error)
         self.count = count
-        self._neo = Pi5Neo(device, count, speed_khz, EPixelType[pixel_type], quiet_mode=True)
+        try:
+            self._neo = Pi5Neo(device, count, speed_khz, EPixelType[pixel_type], quiet_mode=True)
+        except ImportError as error:
+            raise StripError(str(error))
+        if not self._neo.is_open:
+            raise StripError('Could not open %s' % device)
 
     def show(self, frame, brightness):
         factor = max(0.0, min(1.0, brightness))
